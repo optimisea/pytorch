@@ -1078,8 +1078,19 @@ def _compile(
         if is_recompilation(cache_size) and frame:
             reasons = get_and_maybe_log_recompilation_reasons(cache_entry, frame)
             recompile_reason = (
-                "Unable to find recompilation reasons" if not reasons else reasons[0]
+                "Unable to find recompilation reasons" if not reasons else "$%".join(reasons)
             )
+        # Recheck for recompilation, for when inline_inbuilt_nn_modules is set to False
+        if not config.inline_inbuilt_nn_modules:
+            reasons = get_and_maybe_log_recompilation_reasons(cache_entry, frame)
+            recompile_reason = (
+                "Unable to find recompilation reasons" if not reasons else "$%".join(reasons)
+            )
+        inline_inbuilt_nn_module_candidate = False
+
+        if recompile_reason is not None and "[inline-inbuilt-nn-module-candidate]" in recompile_reason:
+            inline_inbuilt_nn_module_candidate = True
+        metrics_context.update_outer({"inline_inbuilt_nn_module_candidate": inline_inbuilt_nn_module_candidate})
         metrics_context.update_outer({"recompile_reason": recompile_reason})
 
         recompile_user_contexts = get_hook_for_recompile_user_context()
